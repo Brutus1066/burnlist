@@ -93,7 +93,7 @@ One key in five files is one step, with five places. One password at two servers
 
 burnlist knows the programs that these reports name: [Wiz](https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised), [Checkmarx](https://checkmarx.com/zero-post/mini-shai-hulud-in-tensorlake-a-token-monitor-that-can-wipe-your-home-directory/), [StepSecurity](https://www.stepsecurity.io/blog/tensorlake-npm-compromised-hostage-token-worm), [SafeDep](https://safedep.io/blog/testmetest-npm-worm-miasma-variant), [Ostorlab](https://blog.ostorlab.co/testmetest-npm-worm-github-repos.html) and [Elastic](https://www.elastic.co/security-labs/threat-command/shai-hulud-chaindrop-npm-supply-chain). It also finds any script started at login that both asks GitHub something and deletes your home folder, whatever its name, the hooks that these worms put into `.claude`, `.vscode` and similar folders of your projects, and the hidden orders one of them writes for AI assistants.
 
-It shows the commands that remove a trap and runs none of them.
+It shows the commands that remove a trap and runs none of them. To look by hand, without burnlist: [kindware.dev/token-monitor](https://kindware.dev/token-monitor/).
 
 **No trap found does not mean there is none.** The next worm can use other names. That is why the first step of every plan is to go offline and copy the files you cannot lose.
 
