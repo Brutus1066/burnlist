@@ -1,0 +1,47 @@
+[package]
+name = "burnlist"
+version = "1.0.0"
+authors = ["LAZYFROG"]
+edition = "2024"
+rust-version = "1.89"
+description = "A bad package ran on your computer. Which keys did it get, and which do you cancel first? Finds the keys a thief could read, checks for wipe-on-revoke traps, and tracks each key until it is gone. No network code."
+repository = "https://github.com/Brutus1066/burnlist"
+homepage = "https://kindware.dev"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["security", "secrets", "incident-response", "supply-chain", "tui"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["src/", "tests/", "README.md", "CHANGELOG.md", "LICENSE-*"]
+
+[dependencies]
+aho-corasick = "1.1"
+anstream = "1.0.1"
+anstyle = "1.0.15"
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+base64 = "0.22"
+clap = { version = "4.6.10", features = ["derive"] }
+getrandom = "0.3"
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
+memchr = "2.8"
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+regex = "1.13"
+serde = { version = "1.0.230", features = ["derive"] }
+serde-saphyr = "3.2"
+serde_json = "1.0.157"
+sha2 = "0.10"
+toml = "1.2.3"
+unicode-width = "0.2"
+zeroize = "1.9"
+
+[dev-dependencies]
+regex-syntax = "0.8"
+tempfile = "3.27.0"
+
+# The fingerprints are slow on purpose, and much slower without this.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
