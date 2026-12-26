@@ -61,7 +61,8 @@ pub struct Picked {
     pub folders: usize,
     /// Folders that could not be opened, and why.
     pub closed: Vec<(PathBuf, String)>,
-    /// Folders with settings of an editor or an AI tool, which can start programs.
+    /// Folders with settings of an editor or an AI tool, which can start programs, or with
+    /// instructions for an AI tool.
     pub projects: Vec<PathBuf>,
 }
 
@@ -177,7 +178,14 @@ fn look(folder: &Path, is_home: bool, mine: &mut Picked) -> Vec<PathBuf> {
             } else if !is_skipped(folder, &low, &entry.path()) && !(is_home && name.starts_with('.')) {
                 below.push(entry.path());
             }
-        } else if sort_of(&entry.path()).is_some() && (kind.is_file() || kind.is_symlink() && entry.path().is_file()) {
+            continue;
+        }
+        match name.as_ref() {
+            "CLAUDE.md" | "AGENTS.md" | "GEMINI.md" => mine.projects.push(folder.to_path_buf()),
+            "copilot-instructions.md" => mine.projects.extend(folder.parent().map(Path::to_path_buf)),
+            _ => {}
+        }
+        if sort_of(&entry.path()).is_some() && (kind.is_file() || kind.is_symlink() && entry.path().is_file()) {
             mine.files.push(entry.path());
         }
     }

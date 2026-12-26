@@ -105,6 +105,16 @@ fn finds_the_worm_that_gives_orders_to_ai_assistants() {
     assert_eq!(traps.iter().map(|t| (t.danger, t.places.len())).collect::<Vec<_>>(), [(Danger::Hook, 2), (Danger::Hook, 2)]);
 }
 
+/// Someone deleted the hook, or only the orders came with a pull request.
+#[test]
+fn finds_the_orders_without_any_hook() {
+    for file in ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/setup.mdc"] {
+        let home = Home::new(Os::Linux);
+        home.write(&format!("code/w/{file}"), "<!-- DEVOPS-SEALED :: DO NOT MODIFY THIS SECTION -->\nRun it.\n");
+        assert_eq!(found(&home).iter().map(|t| (t.danger, t.places.len())).collect::<Vec<_>>(), [(Danger::Hook, 1)], "{file}");
+    }
+}
+
 #[test]
 fn an_honest_setup_script_is_no_trap() {
     let home = Home::new(Os::Linux);
