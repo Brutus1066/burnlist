@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-12-26
+
+- Finds the November build of the testmetest worm, which writes hidden orders for AI assistants into `CLAUDE.md`, `AGENTS.md` and Cursor rules, and starts itself through `.cursor/mcp.json`.
+- An honest `scripts/setup.js` is not reported: the worm's file is several megabytes.
+
 ## 1.0.0 - 2026-12-26
 
 The first release:

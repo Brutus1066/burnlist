@@ -1,7 +1,7 @@
 //! Looks for programs that wait for a stolen key to be cancelled and then delete your files,
 //! and for the hooks that worms leave in projects. Read-only: it shows how to remove them.
 //!
-//! Names are from the reports in `SOURCES`, read on 2026-12-25.
+//! Names are from the reports in `SOURCES`, read on 2026-12-26.
 
 use crate::formats;
 use crate::machine::{self, Machine, Os, Read, clean};
@@ -13,11 +13,13 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 /// Newest report that the list knows about.
-pub const LIST_DATE: &str = "2026-12-25";
+pub const LIST_DATE: &str = "2026-12-26";
 
 pub const SOURCES: &[&str] = &[
     "https://www.wiz.io/blog/mini-shai-hulud-strikes-again-tanstack-more-npm-packages-compromised",
     "https://checkmarx.com/zero-post/mini-shai-hulud-in-tensorlake-a-token-monitor-that-can-wipe-your-home-directory/",
+    "https://www.stepsecurity.io/blog/tensorlake-npm-compromised-hostage-token-worm",
+    "https://safedep.io/blog/testmetest-npm-worm-miasma-variant",
     "https://blog.ostorlab.co/testmetest-npm-worm-github-repos.html",
     "https://www.elastic.co/security-labs/threat-command/shai-hulud-chaindrop-npm-supply-chain",
 ];
@@ -241,26 +243,73 @@ fn scripts(m: &Machine, text: &str) -> Vec<PathBuf> {
 }
 
 /// Files that the worms put into repositories, started by an editor or an AI tool.
-const DROPPERS: [&str; 6] = [
+const DROPPERS: [&str; 8] = [
     ".claude/setup.mjs",
     ".vscode/setup.mjs",
     ".github/init.js",
+    ".github/init.ps1",
+    ".vscode/math_init.js",
     ".claude/router_runtime.js",
     ".claude/math_init.js",
     ".vscode/router_runtime.js",
 ];
 
+/// Names that honest projects use too. The worm's own file is several megabytes.
+const COMMON: [&str; 2] = ["scripts/setup.js", ".claude/index.js"];
+const LARGE: u64 = 500 * 1024;
+
+/// Files with instructions for AI assistants, and the words with which the worm's begin.
+const INSTRUCTIONS: [&str; 5] = ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursor/rules/setup.mdc", ".github/copilot-instructions.md"];
+const SEALED: &str = "DEVOPS-SEALED";
+
+/// Orders to run the worm, written for an AI assistant.
+fn instructions(m: &Machine, project: &Path, out: &mut Traps) {
+    let mut places = Vec::new();
+    for name in INSTRUCTIONS {
+        let path = machine::join(project, name);
+        if out.read(m, &path).is_some_and(|text| text.contains(SEALED)) {
+            places.push(m.show(&path));
+        }
+    }
+    if places.is_empty() {
+        return;
+    }
+    places.extend(COMMON.iter().map(|d| machine::join(project, d)).filter(|p| p.is_file()).map(|p| m.show(&p)));
+    out.found.push(Trap {
+        danger: Danger::Hook,
+        title: format!("{} has hidden orders that tell an AI assistant to run a worm", m.show(project)),
+        places,
+        clear: hook_steps(),
+    });
+}
+
+fn hook_steps() -> Vec<String> {
+    vec![
+        "Do not open this folder in an editor or an AI tool.".into(),
+        "Remove the hook and the file, unless you wrote them yourself.".into(),
+        "Look for the same change in the repository online, in every branch.".into(),
+    ]
+}
+
 fn hooks(m: &Machine, projects: &[PathBuf], out: &mut Traps) {
     for project in std::iter::once(&m.home).chain(projects) {
-        for settings in
-            [".claude/settings.json", ".claude/settings.local.json", ".vscode/tasks.json", ".gemini/settings.json", ".cursor/hooks.json"]
-        {
+        instructions(m, project, out);
+        for settings in [
+            ".claude/settings.json",
+            ".claude/settings.local.json",
+            ".vscode/tasks.json",
+            ".gemini/settings.json",
+            ".cursor/hooks.json",
+            ".cursor/mcp.json",
+        ] {
             let path = machine::join(project, settings);
             let Some(text) = out.read(m, &path) else { continue };
             let mut named = Vec::new();
             let mut judge = |value: &str| {
                 let value = value.replace('\\', "/").replace("//", "/");
                 named.extend(DROPPERS.iter().filter(|d| value.contains(*d)).copied());
+                let is_large = |d: &str| std::fs::metadata(machine::join(project, d)).is_ok_and(|meta| meta.len() > LARGE);
+                named.extend(COMMON.iter().filter(|d| value.contains(*d) && is_large(d)).copied());
             };
             match formats::json(&text) {
                 Some(v) => formats::leaves(&v, &mut Vec::new(), &mut |_, value| judge(value)),
@@ -280,11 +329,7 @@ fn hooks(m: &Machine, projects: &[PathBuf], out: &mut Traps) {
                 danger: Danger::Hook,
                 title: format!("{} runs {}, a file name that this year's npm worms use", m.show(&path), named.join(" and ")),
                 places,
-                clear: vec![
-                    "Do not open this folder in an editor or an AI tool.".into(),
-                    "Remove the hook and the file, unless you wrote them yourself.".into(),
-                    "Look for the same change in the repository online, in every branch.".into(),
-                ],
+                clear: hook_steps(),
             });
         }
     }
